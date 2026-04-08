@@ -15,7 +15,7 @@ export default function GameScreen() {
   const BETWEEN_TILES_DELAY = 250;
 
   const [sequence, setSequence] = useState<number[]>([INITIAL_NUMBER]);
-  const [newItemInSequence, setNewItemInSequence] = useState<number>(INITIAL_NUMBER);
+  const [newItemInSequence, setNewItemInSequence] = useState<number | null>(INITIAL_NUMBER);
   const [playerSequence, setPlayerSequence] = useState<number[]>([]);
   const [isPlayingSequence, setIsPlayingSequence] = useState(false);
   const [currentShineIndex, setCurrentShineIndex] = useState<number | null>(null);
@@ -30,46 +30,49 @@ export default function GameScreen() {
   }, [0]);
 
   useEffect(() => {
-    if (isPlayingSequence) return;
-    setIsPlayingSequence(true);
-    playSequence().then(() => setIsPlayingSequence(false));
+    if (!isPlayingSequence && newItemInSequence !== null) playSequence();
   }, [newItemInSequence]);
 
   useEffect(() => {
     const lastPlayerMoveIndex = playerSequence.length - 1;
     if (playerSequence[lastPlayerMoveIndex] !== sequence[lastPlayerMoveIndex]) {
-      const currentScore = sequence.length - 1;
-      setHighScoreUseCase.execute(currentScore)
-        .then(result => {
-          if (result instanceof Err) {
-            console.error("Failed to set high score:", result.error);
-          } else {
-            highestScoreClient.get().then(score => setHighestScoreState(score));
-          }
-        })
-        .finally(() => setGameOver(true));
-
-    } else {
-      if (playerSequence.length === sequence.length) {
-        addNewItemToSequence(true);
-      }
+      handleGameOver();
+    } else if (playerSequence.length === sequence.length) {
+      addNewItemToSequence(true);
     }
   }, [playerSequence]);
 
+  function handleGameOver() {
+    setHighScoreUseCase.execute(sequence.length - 1)
+      .then(result => {
+        if (result instanceof Err) {
+          console.error("Failed to set high score:", result.error);
+        } else {
+          highestScoreClient.get().then(score => setHighestScoreState(score));
+        }
+      })
+      .finally(() => setGameOver(true));
+  }
+
   async function playSequence() {
+    setIsPlayingSequence(true);
+    setCurrentShineIndex(null);
     setCurrentShineIndex(newItemInSequence);
     await new Promise(resolve => setTimeout(resolve, TILE_SHINE_DELAY));
     setCurrentShineIndex(null);
     await new Promise(resolve => setTimeout(resolve, BETWEEN_TILES_DELAY));
+    setIsPlayingSequence(false);
   }
 
   function addNewItemToSequence(delay: boolean) {
-    new Promise(resolve => setTimeout(resolve, delay ? BETWEEN_TILES_DELAY : 0)).then(() => {
-      const newTile = getRandomTile();
-      setSequence([...sequence, newTile]);
-      setNewItemInSequence(newTile);
-      setPlayerSequence([]);
-    });
+    setNewItemInSequence(null);
+    new Promise(resolve => setTimeout(resolve, delay ? BETWEEN_TILES_DELAY : 0))
+      .then(() => {
+        const newTile = getRandomTile();
+        setSequence([...sequence, newTile]);
+        setNewItemInSequence(newTile);
+        setPlayerSequence([]);
+      });
   }
 
   function onPressGameOverButton() {
@@ -81,11 +84,16 @@ export default function GameScreen() {
     return Math.floor(Math.random() * 4);
   }
 
+  function computePlay(tile: number) {
+    if (isPlayingSequence || gameOver) return;
+    setPlayerSequence([...playerSequence, tile]);
+  }
+
   return <View style={{ flex: 1 }}>
     <SimonPattern
       interactive={!isPlayingSequence && !gameOver}
       shineTileIndex={currentShineIndex}
-      onTapTile={(tileIndex) => setPlayerSequence([...playerSequence, tileIndex])} />
+      onTapTile={computePlay} />
 
     <ModalWidget visible={gameOver}>
       <Text style={modalStyles.title}>GAME OVER!</Text>

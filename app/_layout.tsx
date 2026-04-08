@@ -3,8 +3,8 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'react-native-reanimated';
 
-import { DIProvider } from '@/utils/DI/di';
 import { useColorScheme } from '@/utils/hooks/use-color-scheme';
+import { DIProvider } from '../utils/DI/di';
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();

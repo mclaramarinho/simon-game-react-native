@@ -1,6 +1,6 @@
 import { HighestScoreClient, IHighestScoreClient } from "@/app/game/data/local/highest_score_client";
 import { ISetHighscoreUseCase, SetHighscoreUseCase } from "@/app/game/domain/use_cases/set_highscore_use_case";
-import { ISharedPreferences, SharedPreferences } from "../services/shared_preferences";
+import { ISharedPreferences, SharedPreferences } from "../../services/shared_preferences";
 
 const sharedPreferences = new SharedPreferences() as ISharedPreferences;
 
